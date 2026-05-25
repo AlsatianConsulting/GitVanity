@@ -119,7 +119,8 @@ class AddRepoViewModel @Inject constructor(
                     fullName = repo.fullName,
                     isPrivate = repo.private,
                     addedAt = System.currentTimeMillis(),
-                    lastViewedAt = null
+                    lastViewedAt = null,
+                    updatedAt = repo.updatedAt
                 )
             )
         }

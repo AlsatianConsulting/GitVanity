@@ -126,6 +126,6 @@ class GitHubInsightsRepository @Inject constructor(
         }
     }
 
-    private fun SavedRepoEntity.toDomain() = SavedRepo(id, owner, name, fullName, isPrivate, addedAt, lastViewedAt)
-    private fun SavedRepo.toEntity() = SavedRepoEntity(id, owner, name, fullName, isPrivate, addedAt, lastViewedAt)
+    private fun SavedRepoEntity.toDomain() = SavedRepo(id, owner, name, fullName, isPrivate, addedAt, lastViewedAt, updatedAt)
+    private fun SavedRepo.toEntity() = SavedRepoEntity(id, owner, name, fullName, isPrivate, addedAt, lastViewedAt, updatedAt)
 }

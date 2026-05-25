@@ -17,6 +17,7 @@ import javax.inject.Inject
 
 enum class SavedRepoSortOrder(val label: String) {
     LAST_VIEWED("Last Viewed"),
+    LAST_UPDATED("Last Updated"),
     NAME_AZ("Name A→Z"),
     DATE_ADDED("Date Added")
 }
@@ -56,6 +57,7 @@ data class RepoListUiState(
                     compareByDescending<SavedRepo> { it.lastViewedAt ?: 0L }
                         .thenByDescending { it.addedAt }
                 )
+                SavedRepoSortOrder.LAST_UPDATED -> list.sortedByDescending { it.updatedAt ?: "" }
                 SavedRepoSortOrder.NAME_AZ -> list.sortedBy { it.fullName.lowercase() }
                 SavedRepoSortOrder.DATE_ADDED -> list.sortedByDescending { it.addedAt }
             }

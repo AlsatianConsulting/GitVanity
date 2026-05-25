@@ -7,5 +7,6 @@ data class SavedRepo(
     val fullName: String,
     val isPrivate: Boolean,
     val addedAt: Long,
-    val lastViewedAt: Long?
+    val lastViewedAt: Long?,
+    val updatedAt: String? = null
 )

@@ -17,18 +17,60 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+enum class RepoSortOrder(val label: String) {
+    UPDATED("Recently Updated"),
+    NAME_AZ("Name A→Z"),
+    STARS("Most Stars"),
+    SAVED_FIRST("In List First")
+}
+
+enum class RepoFilter(val label: String) {
+    ALL("All"),
+    IN_LIST("In List"),
+    PUBLIC("Public"),
+    PRIVATE("Private")
+}
+
 data class AddRepoUiState(
     val repos: List<RepoResponse> = emptyList(),
     val savedRepoIds: Set<String> = emptySet(),
     val searchQuery: String = "",
+    val sortOrder: RepoSortOrder = RepoSortOrder.UPDATED,
+    val filter: RepoFilter = RepoFilter.ALL,
     val isLoadingRepos: Boolean = false,
     val loadError: String? = null
 ) {
-    val filteredRepos: List<RepoResponse>
-        get() = if (searchQuery.isBlank()) repos
-        else repos.filter {
-            it.fullName.contains(searchQuery, ignoreCase = true) ||
-                it.description?.contains(searchQuery, ignoreCase = true) == true
+    val displayedRepos: List<RepoResponse>
+        get() {
+            var list = repos
+
+            // search
+            if (searchQuery.isNotBlank()) {
+                list = list.filter {
+                    it.fullName.contains(searchQuery, ignoreCase = true) ||
+                        it.description?.contains(searchQuery, ignoreCase = true) == true ||
+                        it.language?.contains(searchQuery, ignoreCase = true) == true
+                }
+            }
+
+            // filter
+            list = when (filter) {
+                RepoFilter.IN_LIST -> list.filter { it.id.toString() in savedRepoIds }
+                RepoFilter.PUBLIC -> list.filter { !it.private }
+                RepoFilter.PRIVATE -> list.filter { it.private }
+                RepoFilter.ALL -> list
+            }
+
+            // sort
+            return when (sortOrder) {
+                RepoSortOrder.UPDATED -> list  // already in updated order from API
+                RepoSortOrder.NAME_AZ -> list.sortedBy { it.fullName.lowercase() }
+                RepoSortOrder.STARS -> list.sortedByDescending { it.stargazersCount }
+                RepoSortOrder.SAVED_FIRST -> list.sortedWith(
+                    compareByDescending<RepoResponse> { it.id.toString() in savedRepoIds }
+                        .thenBy { it.fullName.lowercase() }
+                )
+            }
         }
 }
 
@@ -64,26 +106,28 @@ class AddRepoViewModel @Inject constructor(
     }
 
     fun setSearchQuery(query: String) = _uiState.update { it.copy(searchQuery = query) }
+    fun setSortOrder(order: RepoSortOrder) = _uiState.update { it.copy(sortOrder = order) }
+    fun setFilter(filter: RepoFilter) = _uiState.update { it.copy(filter = filter) }
 
     fun addRepo(repo: RepoResponse) {
         viewModelScope.launch {
-            val savedRepo = SavedRepo(
-                id = repo.id.toString(),
-                owner = repo.owner?.login ?: repo.fullName.substringBefore("/"),
-                name = repo.name,
-                fullName = repo.fullName,
-                isPrivate = repo.private,
-                addedAt = System.currentTimeMillis(),
-                lastViewedAt = null
+            repository.addRepo(
+                SavedRepo(
+                    id = repo.id.toString(),
+                    owner = repo.owner?.login ?: repo.fullName.substringBefore("/"),
+                    name = repo.name,
+                    fullName = repo.fullName,
+                    isPrivate = repo.private,
+                    addedAt = System.currentTimeMillis(),
+                    lastViewedAt = null
+                )
             )
-            repository.addRepo(savedRepo)
         }
     }
 
     fun removeRepo(repoId: String) {
         viewModelScope.launch {
-            val savedRepo = repository.getRepoById(repoId) ?: return@launch
-            repository.deleteRepo(savedRepo)
+            repository.getRepoById(repoId)?.let { repository.deleteRepo(it) }
         }
     }
 

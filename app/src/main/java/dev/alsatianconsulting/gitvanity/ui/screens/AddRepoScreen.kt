@@ -1,10 +1,13 @@
 package dev.alsatianconsulting.gitvanity.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -15,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.alsatianconsulting.gitvanity.data.api.models.RepoResponse
 import dev.alsatianconsulting.gitvanity.ui.viewmodel.AddRepoViewModel
+import dev.alsatianconsulting.gitvanity.ui.viewmodel.RepoFilter
+import dev.alsatianconsulting.gitvanity.ui.viewmodel.RepoSortOrder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,6 +29,7 @@ fun AddRepoScreen(
     viewModel: AddRepoViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showSortMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.navigateToDashboard.collect { onNavigateToDashboard() }
@@ -37,6 +43,38 @@ fun AddRepoScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { showSortMenu = true }) {
+                            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort")
+                        }
+                        DropdownMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false }
+                        ) {
+                            RepoSortOrder.entries.forEach { order ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            RadioButton(
+                                                selected = uiState.sortOrder == order,
+                                                onClick = null
+                                            )
+                                            Text(order.label)
+                                        }
+                                    },
+                                    onClick = {
+                                        viewModel.setSortOrder(order)
+                                        showSortMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             )
         }
@@ -45,11 +83,30 @@ fun AddRepoScreen(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("Search repositories...") },
+                placeholder = { Text("Search by name, description, language…") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 singleLine = true
             )
+
+            // Filter chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RepoFilter.entries.forEach { filter ->
+                    FilterChip(
+                        selected = uiState.filter == filter,
+                        onClick = { viewModel.setFilter(filter) },
+                        label = { Text(filter.label) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
 
             when {
                 uiState.isLoadingRepos -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -62,14 +119,19 @@ fun AddRepoScreen(
                         TextButton(onClick = { viewModel.loadRepos() }) { Text("Retry") }
                     }
                 }
-                uiState.repos.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No repositories found", color = MaterialTheme.colorScheme.outline)
+                uiState.displayedRepos.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        if (uiState.repos.isEmpty()) "No repositories found"
+                        else "No repositories match your search",
+                        color = MaterialTheme.colorScheme.outline,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(uiState.filteredRepos, key = { it.id }) { repo ->
+                    items(uiState.displayedRepos, key = { it.id }) { repo ->
                         val repoId = repo.id.toString()
                         val isSaved = repoId in uiState.savedRepoIds
                         RepoPickerItem(
@@ -100,10 +162,7 @@ private fun RepoPickerItem(
             modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(
-                checked = isSaved,
-                onCheckedChange = { onToggle() }
-            )
+            Checkbox(checked = isSaved, onCheckedChange = { onToggle() })
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (repo.private) {
@@ -115,11 +174,7 @@ private fun RepoPickerItem(
                         )
                         Spacer(Modifier.width(4.dp))
                     }
-                    Text(
-                        repo.fullName,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1
-                    )
+                    Text(repo.fullName, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 }
                 if (!repo.description.isNullOrBlank()) {
                     Text(
@@ -131,11 +186,8 @@ private fun RepoPickerItem(
                 }
                 if (!repo.language.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text(
-                        repo.language,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Text(repo.language, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary)
                 }
             }
             if (isSaved) {

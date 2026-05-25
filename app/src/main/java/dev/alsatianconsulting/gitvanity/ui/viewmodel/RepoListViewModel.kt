@@ -11,25 +11,79 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+enum class SavedRepoSortOrder(val label: String) {
+    LAST_VIEWED("Last Viewed"),
+    NAME_AZ("Name A→Z"),
+    DATE_ADDED("Date Added")
+}
+
+enum class SavedRepoFilter(val label: String) {
+    ALL("All"),
+    PUBLIC("Public"),
+    PRIVATE("Private")
+}
+
+data class RepoListUiState(
+    val allRepos: List<SavedRepo> = emptyList(),
+    val searchQuery: String = "",
+    val sortOrder: SavedRepoSortOrder = SavedRepoSortOrder.LAST_VIEWED,
+    val filter: SavedRepoFilter = SavedRepoFilter.ALL
+) {
+    val displayedRepos: List<SavedRepo>
+        get() {
+            var list = allRepos
+
+            if (searchQuery.isNotBlank()) {
+                list = list.filter {
+                    it.fullName.contains(searchQuery, ignoreCase = true) ||
+                        it.owner.contains(searchQuery, ignoreCase = true) ||
+                        it.name.contains(searchQuery, ignoreCase = true)
+                }
+            }
+
+            list = when (filter) {
+                SavedRepoFilter.PUBLIC -> list.filter { !it.isPrivate }
+                SavedRepoFilter.PRIVATE -> list.filter { it.isPrivate }
+                SavedRepoFilter.ALL -> list
+            }
+
+            return when (sortOrder) {
+                SavedRepoSortOrder.LAST_VIEWED -> list.sortedWith(
+                    compareByDescending<SavedRepo> { it.lastViewedAt ?: 0L }
+                        .thenByDescending { it.addedAt }
+                )
+                SavedRepoSortOrder.NAME_AZ -> list.sortedBy { it.fullName.lowercase() }
+                SavedRepoSortOrder.DATE_ADDED -> list.sortedByDescending { it.addedAt }
+            }
+        }
+}
 
 @HiltViewModel
 class RepoListViewModel @Inject constructor(
     private val repository: GitHubInsightsRepository,
     private val authStore: AuthStore
 ) : ViewModel() {
-    private val _repos = MutableStateFlow<List<SavedRepo>>(emptyList())
-    val repos: StateFlow<List<SavedRepo>> = _repos.asStateFlow()
+    private val _uiState = MutableStateFlow(RepoListUiState())
+    val uiState: StateFlow<RepoListUiState> = _uiState.asStateFlow()
 
     private val _navigateToDashboard = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val navigateToDashboard = _navigateToDashboard.asSharedFlow()
 
     init {
         viewModelScope.launch {
-            repository.savedRepos.collect { _repos.value = it }
+            repository.savedRepos.collect { repos ->
+                _uiState.update { it.copy(allRepos = repos) }
+            }
         }
     }
+
+    fun setSearchQuery(query: String) = _uiState.update { it.copy(searchQuery = query) }
+    fun setSortOrder(order: SavedRepoSortOrder) = _uiState.update { it.copy(sortOrder = order) }
+    fun setFilter(filter: SavedRepoFilter) = _uiState.update { it.copy(filter = filter) }
 
     fun selectRepo(repo: SavedRepo) {
         viewModelScope.launch {

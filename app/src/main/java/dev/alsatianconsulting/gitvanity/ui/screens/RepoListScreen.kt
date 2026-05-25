@@ -1,12 +1,16 @@
 package dev.alsatianconsulting.gitvanity.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.alsatianconsulting.gitvanity.data.model.SavedRepo
 import dev.alsatianconsulting.gitvanity.ui.viewmodel.RepoListViewModel
+import dev.alsatianconsulting.gitvanity.ui.viewmodel.SavedRepoFilter
+import dev.alsatianconsulting.gitvanity.ui.viewmodel.SavedRepoSortOrder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,7 +31,8 @@ fun RepoListScreen(
     onSettings: () -> Unit,
     viewModel: RepoListViewModel = hiltViewModel()
 ) {
-    val repos by viewModel.repos.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    var showSortMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.navigateToDashboard.collect { onNavigateToDashboard() }
@@ -36,6 +43,36 @@ fun RepoListScreen(
             TopAppBar(
                 title = { Text("Repositories") },
                 actions = {
+                    Box {
+                        IconButton(onClick = { showSortMenu = true }) {
+                            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort")
+                        }
+                        DropdownMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false }
+                        ) {
+                            SavedRepoSortOrder.entries.forEach { order ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            RadioButton(
+                                                selected = uiState.sortOrder == order,
+                                                onClick = null
+                                            )
+                                            Text(order.label)
+                                        }
+                                    },
+                                    onClick = {
+                                        viewModel.setSortOrder(order)
+                                        showSortMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
@@ -44,28 +81,74 @@ fun RepoListScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddRepo) {
-                Icon(Icons.Default.Add, contentDescription = "Add repository")
+                Icon(Icons.Default.Add, contentDescription = "Manage repositories")
             }
         }
     ) { padding ->
-        if (repos.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No repositories added yet", style = MaterialTheme.typography.bodyLarge)
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = onAddRepo) { Text("Add your first repository") }
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (uiState.allRepos.isNotEmpty()) {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = { viewModel.setSearchQuery(it) },
+                    placeholder = { Text("Search repositories…") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    singleLine = true
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SavedRepoFilter.entries.forEach { filter ->
+                        FilterChip(
+                            selected = uiState.filter == filter,
+                            onClick = { viewModel.setFilter(filter) },
+                            label = { Text(filter.label) }
+                        )
+                    }
                 }
+
+                Spacer(Modifier.height(4.dp))
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(repos, key = { it.id }) { repo ->
-                    RepoListItem(repo = repo,
-                        onSelect = { viewModel.selectRepo(repo) },
-                        onDelete = { viewModel.deleteRepo(repo) })
+
+            when {
+                uiState.allRepos.isEmpty() -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("No repositories added yet",
+                                style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(onClick = onAddRepo) { Text("Add your first repository") }
+                        }
+                    }
+                }
+                uiState.displayedRepos.isEmpty() -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No repositories match your search",
+                            color = MaterialTheme.colorScheme.outline,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(uiState.displayedRepos, key = { it.id }) { repo ->
+                            RepoListItem(
+                                repo = repo,
+                                onSelect = { viewModel.selectRepo(repo) },
+                                onDelete = { viewModel.deleteRepo(repo) }
+                            )
+                        }
+                    }
                 }
             }
         }

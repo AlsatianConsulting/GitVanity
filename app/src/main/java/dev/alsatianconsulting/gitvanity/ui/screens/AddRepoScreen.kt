@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -33,7 +32,7 @@ fun AddRepoScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Add Repository") },
+                title = { Text("Manage Repositories") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -63,19 +62,24 @@ fun AddRepoScreen(
                         TextButton(onClick = { viewModel.loadRepos() }) { Text("Retry") }
                     }
                 }
+                uiState.repos.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No repositories found", color = MaterialTheme.colorScheme.outline)
+                }
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(uiState.filteredRepos, key = { it.id }) { repo ->
+                        val repoId = repo.id.toString()
+                        val isSaved = repoId in uiState.savedRepoIds
                         RepoPickerItem(
                             repo = repo,
-                            isSaved = repo.id.toString() in uiState.savedRepoIds,
-                            isAdding = uiState.isAdding,
-                            onSelect = {
-                                if (repo.id.toString() in uiState.savedRepoIds) viewModel.selectExisting(repo.id.toString())
+                            isSaved = isSaved,
+                            onToggle = {
+                                if (isSaved) viewModel.removeRepo(repoId)
                                 else viewModel.addRepo(repo)
-                            }
+                            },
+                            onView = { viewModel.viewRepo(repoId) }
                         )
                     }
                 }
@@ -88,38 +92,55 @@ fun AddRepoScreen(
 private fun RepoPickerItem(
     repo: RepoResponse,
     isSaved: Boolean,
-    isAdding: Boolean,
-    onSelect: () -> Unit
+    onToggle: () -> Unit,
+    onView: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = isSaved,
+                onCheckedChange = { onToggle() }
+            )
+            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (repo.private) {
-                        Icon(Icons.Default.Lock, contentDescription = "Private",
-                            modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = "Private",
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.outline
+                        )
                         Spacer(Modifier.width(4.dp))
                     }
-                    Text(repo.fullName, style = MaterialTheme.typography.titleSmall)
-                    if (isSaved) {
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.Check, contentDescription = "Saved",
-                            modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
+                    Text(
+                        repo.fullName,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1
+                    )
                 }
                 if (!repo.description.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(repo.description, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline, maxLines = 2)
+                    Text(
+                        repo.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        maxLines = 2
+                    )
                 }
                 if (!repo.language.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    SuggestionChip(onClick = {},
-                        label = { Text(repo.language, style = MaterialTheme.typography.labelSmall) })
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        repo.language,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
-            TextButton(onClick = onSelect, enabled = !isAdding) {
-                Text(if (isSaved) "View" else "Add")
+            if (isSaved) {
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onView) { Text("View") }
             }
         }
     }

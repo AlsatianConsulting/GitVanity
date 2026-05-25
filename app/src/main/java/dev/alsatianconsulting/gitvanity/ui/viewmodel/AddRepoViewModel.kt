@@ -22,8 +22,7 @@ data class AddRepoUiState(
     val savedRepoIds: Set<String> = emptySet(),
     val searchQuery: String = "",
     val isLoadingRepos: Boolean = false,
-    val loadError: String? = null,
-    val isAdding: Boolean = false
+    val loadError: String? = null
 ) {
     val filteredRepos: List<RepoResponse>
         get() = if (searchQuery.isBlank()) repos
@@ -68,7 +67,6 @@ class AddRepoViewModel @Inject constructor(
 
     fun addRepo(repo: RepoResponse) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isAdding = true) }
             val savedRepo = SavedRepo(
                 id = repo.id.toString(),
                 owner = repo.owner?.login ?: repo.fullName.substringBefore("/"),
@@ -79,13 +77,17 @@ class AddRepoViewModel @Inject constructor(
                 lastViewedAt = null
             )
             repository.addRepo(savedRepo)
-            authStore.setSelectedRepoId(savedRepo.id)
-            _uiState.update { it.copy(isAdding = false) }
-            _navigateToDashboard.emit(Unit)
         }
     }
 
-    fun selectExisting(repoId: String) {
+    fun removeRepo(repoId: String) {
+        viewModelScope.launch {
+            val savedRepo = repository.getRepoById(repoId) ?: return@launch
+            repository.deleteRepo(savedRepo)
+        }
+    }
+
+    fun viewRepo(repoId: String) {
         viewModelScope.launch {
             authStore.setSelectedRepoId(repoId)
             repository.updateLastViewed(repoId)

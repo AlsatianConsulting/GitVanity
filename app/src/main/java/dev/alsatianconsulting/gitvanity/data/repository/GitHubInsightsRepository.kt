@@ -11,6 +11,7 @@ import dev.alsatianconsulting.gitvanity.data.model.ApiResult
 import dev.alsatianconsulting.gitvanity.data.model.SavedRepo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import retrofit2.Response
@@ -49,6 +50,14 @@ class GitHubInsightsRepository @Inject constructor(
         } catch (e: Exception) {
             authStore.clearToken()
             false
+        }
+    }
+
+    suspend fun refreshUpdatedAt() {
+        val result = getUserRepos()
+        if (result !is ApiResult.Success) return
+        result.data.forEach { repo ->
+            repo.updatedAt?.let { savedRepoDao.updateUpdatedAt(repo.id.toString(), it) }
         }
     }
 
@@ -126,8 +135,11 @@ class GitHubInsightsRepository @Inject constructor(
             }
         } catch (e: Exception) {
             val cached = cachedApiDataDao.getCachedData(repoId, endpoint)
-            if (cached != null) ApiResult.Success(json.decodeFromString(cached.data), fromCache = true)
-            else ApiResult.Error(e.message ?: "Network error")
+            when {
+                cached != null -> ApiResult.Success(json.decodeFromString(cached.data), fromCache = true)
+                e is SerializationException -> ApiResult.Generating
+                else -> ApiResult.Error(e.message ?: "Network error")
+            }
         }
     }
 

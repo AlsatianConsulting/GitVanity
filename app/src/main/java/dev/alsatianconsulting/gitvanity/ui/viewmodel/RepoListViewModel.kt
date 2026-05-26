@@ -57,7 +57,7 @@ data class RepoListUiState(
                 SavedRepoSortOrder.LAST_VIEWED -> list.sortedWith(
                     compareByDescending<SavedRepo> { it.lastViewedAt ?: 0L }.thenByDescending { it.addedAt }
                 )
-                SavedRepoSortOrder.LAST_UPDATED -> list.sortedByDescending { it.updatedAt ?: "" }
+                SavedRepoSortOrder.LAST_UPDATED -> list.sortedByDescending { it.updatedAt ?: "1970-01-01T00:00:00Z" }
                 SavedRepoSortOrder.NAME_AZ -> list.sortedBy { it.fullName.lowercase() }
                 SavedRepoSortOrder.DATE_ADDED -> list.sortedByDescending { it.addedAt }
             }
@@ -82,6 +82,7 @@ class RepoListViewModel @Inject constructor(
                 _uiState.update { it.copy(allRepos = repos) }
             }
         }
+        viewModelScope.launch { repository.refreshUpdatedAt() }
     }
 
     fun setSearchQuery(query: String) = _uiState.update { it.copy(searchQuery = query) }

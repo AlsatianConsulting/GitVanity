@@ -20,4 +20,7 @@ interface SavedRepoDao {
 
     @Query("UPDATE saved_repos SET lastViewedAt = :timestamp WHERE id = :id")
     suspend fun updateLastViewed(id: String, timestamp: Long)
+
+    @Query("UPDATE saved_repos SET updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateUpdatedAt(id: String, updatedAt: String)
 }

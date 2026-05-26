@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -54,17 +56,24 @@ fun AddRepoScreen(
                             onDismissRequest = { showSortMenu = false }
                         ) {
                             RepoSortOrder.entries.forEach { order ->
+                                val isSelected = uiState.sortOrder == order
                                 DropdownMenuItem(
                                     text = {
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            RadioButton(
-                                                selected = uiState.sortOrder == order,
-                                                onClick = null
-                                            )
-                                            Text(order.label)
+                                            RadioButton(selected = isSelected, onClick = null)
+                                            Text(order.label, modifier = Modifier.weight(1f))
+                                            if (isSelected) {
+                                                Icon(
+                                                    if (uiState.sortAscending) Icons.Default.ArrowUpward
+                                                    else Icons.Default.ArrowDownward,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
                                         }
                                     },
                                     onClick = {
@@ -88,8 +97,6 @@ fun AddRepoScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 singleLine = true
             )
-
-            // Filter chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -105,7 +112,6 @@ fun AddRepoScreen(
                     )
                 }
             }
-
             Spacer(Modifier.height(4.dp))
 
             when {
@@ -166,23 +172,15 @@ private fun RepoPickerItem(
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (repo.private) {
-                        Icon(
-                            Icons.Default.Lock,
-                            contentDescription = "Private",
-                            modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.outline
-                        )
+                        Icon(Icons.Default.Lock, contentDescription = "Private",
+                            modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.outline)
                         Spacer(Modifier.width(4.dp))
                     }
                     Text(repo.fullName, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 }
                 if (!repo.description.isNullOrBlank()) {
-                    Text(
-                        repo.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        maxLines = 2
-                    )
+                    Text(repo.description, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline, maxLines = 2)
                 }
                 if (!repo.language.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))

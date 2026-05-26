@@ -68,8 +68,13 @@ class GitHubInsightsRepository @Inject constructor(
         }
     }
 
-    suspend fun getRepoDetails(owner: String, repo: String, repoId: String): ApiResult<RepoDetails> =
-        fetchWithCache(repoId, "details/$owner/$repo") { api.getRepoDetails(owner, repo) }
+    suspend fun getRepoDetails(owner: String, repo: String, repoId: String): ApiResult<RepoDetails> {
+        val result = fetchWithCache(repoId, "details/$owner/$repo") { api.getRepoDetails(owner, repo) }
+        if (result is ApiResult.Success) {
+            savedRepoDao.updateUpdatedAt(repoId, result.data.updatedAt)
+        }
+        return result
+    }
 
     suspend fun getTrafficViews(owner: String, repo: String, repoId: String): ApiResult<TrafficViews> =
         fetchWithCache(repoId, "traffic/views/$owner/$repo") { api.getTrafficViews(owner, repo) }

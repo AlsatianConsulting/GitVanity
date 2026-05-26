@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
@@ -52,17 +54,24 @@ fun RepoListScreen(
                             onDismissRequest = { showSortMenu = false }
                         ) {
                             SavedRepoSortOrder.entries.forEach { order ->
+                                val isSelected = uiState.sortOrder == order
                                 DropdownMenuItem(
                                     text = {
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            RadioButton(
-                                                selected = uiState.sortOrder == order,
-                                                onClick = null
-                                            )
-                                            Text(order.label)
+                                            RadioButton(selected = isSelected, onClick = null)
+                                            Text(order.label, modifier = Modifier.weight(1f))
+                                            if (isSelected) {
+                                                Icon(
+                                                    if (uiState.sortAscending) Icons.Default.ArrowUpward
+                                                    else Icons.Default.ArrowDownward,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
                                         }
                                     },
                                     onClick = {
@@ -97,7 +106,6 @@ fun RepoListScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     singleLine = true
                 )
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -113,41 +121,39 @@ fun RepoListScreen(
                         )
                     }
                 }
-
                 Spacer(Modifier.height(4.dp))
             }
 
             when {
-                uiState.allRepos.isEmpty() -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("No repositories added yet",
-                                style = MaterialTheme.typography.bodyLarge)
-                            Spacer(Modifier.height(8.dp))
-                            TextButton(onClick = onAddRepo) { Text("Add your first repository") }
-                        }
+                uiState.allRepos.isEmpty() -> Box(
+                    Modifier.fillMaxSize(), contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No repositories added yet", style = MaterialTheme.typography.bodyLarge)
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = onAddRepo) { Text("Add your first repository") }
                     }
                 }
-                uiState.displayedRepos.isEmpty() -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No repositories match your search",
-                            color = MaterialTheme.colorScheme.outline,
-                            style = MaterialTheme.typography.bodyMedium)
-                    }
+                uiState.displayedRepos.isEmpty() -> Box(
+                    Modifier.fillMaxSize(), contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "No repositories match your search",
+                        color = MaterialTheme.colorScheme.outline,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(uiState.displayedRepos, key = { it.id }) { repo ->
-                            RepoListItem(
-                                repo = repo,
-                                onSelect = { viewModel.selectRepo(repo) },
-                                onDelete = { viewModel.deleteRepo(repo) }
-                            )
-                        }
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.displayedRepos, key = { it.id }) { repo ->
+                        RepoListItem(
+                            repo = repo,
+                            onSelect = { viewModel.selectRepo(repo) },
+                            onDelete = { viewModel.deleteRepo(repo) }
+                        )
                     }
                 }
             }

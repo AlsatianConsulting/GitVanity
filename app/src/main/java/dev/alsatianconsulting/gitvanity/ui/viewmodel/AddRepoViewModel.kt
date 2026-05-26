@@ -36,6 +36,7 @@ data class AddRepoUiState(
     val savedRepoIds: Set<String> = emptySet(),
     val searchQuery: String = "",
     val sortOrder: RepoSortOrder = RepoSortOrder.UPDATED,
+    val sortAscending: Boolean = false,
     val filter: RepoFilter = RepoFilter.ALL,
     val isLoadingRepos: Boolean = false,
     val loadError: String? = null
@@ -44,7 +45,6 @@ data class AddRepoUiState(
         get() {
             var list = repos
 
-            // search
             if (searchQuery.isNotBlank()) {
                 list = list.filter {
                     it.fullName.contains(searchQuery, ignoreCase = true) ||
@@ -53,7 +53,6 @@ data class AddRepoUiState(
                 }
             }
 
-            // filter
             list = when (filter) {
                 RepoFilter.IN_LIST -> list.filter { it.id.toString() in savedRepoIds }
                 RepoFilter.PUBLIC -> list.filter { !it.private }
@@ -61,9 +60,8 @@ data class AddRepoUiState(
                 RepoFilter.ALL -> list
             }
 
-            // sort
-            return when (sortOrder) {
-                RepoSortOrder.UPDATED -> list  // already in updated order from API
+            val sorted = when (sortOrder) {
+                RepoSortOrder.UPDATED -> list
                 RepoSortOrder.NAME_AZ -> list.sortedBy { it.fullName.lowercase() }
                 RepoSortOrder.STARS -> list.sortedByDescending { it.stargazersCount }
                 RepoSortOrder.SAVED_FIRST -> list.sortedWith(
@@ -71,6 +69,7 @@ data class AddRepoUiState(
                         .thenBy { it.fullName.lowercase() }
                 )
             }
+            return if (sortAscending) sorted.reversed() else sorted
         }
 }
 
@@ -106,7 +105,14 @@ class AddRepoViewModel @Inject constructor(
     }
 
     fun setSearchQuery(query: String) = _uiState.update { it.copy(searchQuery = query) }
-    fun setSortOrder(order: RepoSortOrder) = _uiState.update { it.copy(sortOrder = order) }
+
+    fun setSortOrder(order: RepoSortOrder) {
+        _uiState.update {
+            if (it.sortOrder == order) it.copy(sortAscending = !it.sortAscending)
+            else it.copy(sortOrder = order, sortAscending = false)
+        }
+    }
+
     fun setFilter(filter: RepoFilter) = _uiState.update { it.copy(filter = filter) }
 
     fun addRepo(repo: RepoResponse) {

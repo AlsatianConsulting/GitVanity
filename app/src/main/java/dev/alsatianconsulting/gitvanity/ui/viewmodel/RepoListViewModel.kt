@@ -32,6 +32,7 @@ data class RepoListUiState(
     val allRepos: List<SavedRepo> = emptyList(),
     val searchQuery: String = "",
     val sortOrder: SavedRepoSortOrder = SavedRepoSortOrder.LAST_VIEWED,
+    val sortAscending: Boolean = false,
     val filter: SavedRepoFilter = SavedRepoFilter.ALL
 ) {
     val displayedRepos: List<SavedRepo>
@@ -52,15 +53,15 @@ data class RepoListUiState(
                 SavedRepoFilter.ALL -> list
             }
 
-            return when (sortOrder) {
+            val sorted = when (sortOrder) {
                 SavedRepoSortOrder.LAST_VIEWED -> list.sortedWith(
-                    compareByDescending<SavedRepo> { it.lastViewedAt ?: 0L }
-                        .thenByDescending { it.addedAt }
+                    compareByDescending<SavedRepo> { it.lastViewedAt ?: 0L }.thenByDescending { it.addedAt }
                 )
                 SavedRepoSortOrder.LAST_UPDATED -> list.sortedByDescending { it.updatedAt ?: "" }
                 SavedRepoSortOrder.NAME_AZ -> list.sortedBy { it.fullName.lowercase() }
                 SavedRepoSortOrder.DATE_ADDED -> list.sortedByDescending { it.addedAt }
             }
+            return if (sortAscending) sorted.reversed() else sorted
         }
 }
 
@@ -84,7 +85,14 @@ class RepoListViewModel @Inject constructor(
     }
 
     fun setSearchQuery(query: String) = _uiState.update { it.copy(searchQuery = query) }
-    fun setSortOrder(order: SavedRepoSortOrder) = _uiState.update { it.copy(sortOrder = order) }
+
+    fun setSortOrder(order: SavedRepoSortOrder) {
+        _uiState.update {
+            if (it.sortOrder == order) it.copy(sortAscending = !it.sortAscending)
+            else it.copy(sortOrder = order, sortAscending = false)
+        }
+    }
+
     fun setFilter(filter: SavedRepoFilter) = _uiState.update { it.copy(filter = filter) }
 
     fun selectRepo(repo: SavedRepo) {

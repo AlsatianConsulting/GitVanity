@@ -8,7 +8,9 @@ import dev.alsatianconsulting.gitvanity.data.auth.AuthStore
 import dev.alsatianconsulting.gitvanity.data.model.ApiResult
 import dev.alsatianconsulting.gitvanity.data.model.SavedRepo
 import dev.alsatianconsulting.gitvanity.data.repository.GitHubInsightsRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +41,8 @@ class DashboardViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
+    private var statsPollingJob: Job? = null
+
     init {
         viewModelScope.launch {
             launch {
@@ -65,6 +69,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun loadAllData(repo: SavedRepo) {
+        statsPollingJob?.cancel()
         _uiState.update {
             it.copy(
                 details = ApiResult.Loading,
@@ -89,6 +94,29 @@ class DashboardViewModel @Inject constructor(
                 launch { _uiState.update { it.copy(contributors = repository.getContributors(repo.owner, repo.name, repo.id)) } }
                 launch { _uiState.update { it.copy(languages = repository.getLanguages(repo.owner, repo.name, repo.id)) } }
                 launch { _uiState.update { it.copy(communityProfile = repository.getCommunityProfile(repo.owner, repo.name, repo.id)) } }
+            }
+            pollGeneratingStats(repo)
+        }
+    }
+
+    // GitHub stats endpoints (commit_activity, contributors) return 202 while computing.
+    // Retry every 5 seconds until populated or max attempts reached.
+    private suspend fun pollGeneratingStats(repo: SavedRepo) {
+        statsPollingJob = viewModelScope.launch {
+            repeat(8) {
+                delay(5_000)
+                val state = _uiState.value
+                val pollCommit = state.commitActivity is ApiResult.Generating
+                val pollContrib = state.contributors is ApiResult.Generating
+                if (!pollCommit && !pollContrib) return@launch
+                coroutineScope {
+                    if (pollCommit) launch {
+                        _uiState.update { it.copy(commitActivity = repository.getCommitActivity(repo.owner, repo.name, repo.id)) }
+                    }
+                    if (pollContrib) launch {
+                        _uiState.update { it.copy(contributors = repository.getContributors(repo.owner, repo.name, repo.id)) }
+                    }
+                }
             }
         }
     }

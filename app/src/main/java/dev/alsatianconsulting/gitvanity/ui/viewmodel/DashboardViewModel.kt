@@ -30,7 +30,8 @@ data class DashboardUiState(
     val commitActivity: ApiResult<List<CommitActivity>> = ApiResult.Loading,
     val contributors: ApiResult<List<Contributor>> = ApiResult.Loading,
     val languages: ApiResult<Map<String, Long>> = ApiResult.Loading,
-    val communityProfile: ApiResult<CommunityProfile> = ApiResult.Loading
+    val communityProfile: ApiResult<CommunityProfile> = ApiResult.Loading,
+    val forks: ApiResult<List<ForkResponse>> = ApiResult.Loading
 )
 
 @HiltViewModel
@@ -80,7 +81,8 @@ class DashboardViewModel @Inject constructor(
                 commitActivity = ApiResult.Loading,
                 contributors = ApiResult.Loading,
                 languages = ApiResult.Loading,
-                communityProfile = ApiResult.Loading
+                communityProfile = ApiResult.Loading,
+                forks = ApiResult.Loading
             )
         }
         viewModelScope.launch {
@@ -94,27 +96,23 @@ class DashboardViewModel @Inject constructor(
                 launch { _uiState.update { it.copy(contributors = repository.getContributors(repo.owner, repo.name, repo.id)) } }
                 launch { _uiState.update { it.copy(languages = repository.getLanguages(repo.owner, repo.name, repo.id)) } }
                 launch { _uiState.update { it.copy(communityProfile = repository.getCommunityProfile(repo.owner, repo.name, repo.id)) } }
+                launch { _uiState.update { it.copy(forks = repository.getForks(repo.owner, repo.name, repo.id)) } }
             }
-            pollGeneratingStats(repo)
-        }
-    }
-
-    // GitHub stats endpoints (commit_activity, contributors) return 202 while computing.
-    // Retry every 5 seconds until populated or max attempts reached.
-    private suspend fun pollGeneratingStats(repo: SavedRepo) {
-        statsPollingJob = viewModelScope.launch {
-            repeat(8) {
-                delay(5_000)
-                val state = _uiState.value
-                val pollCommit = state.commitActivity is ApiResult.Generating
-                val pollContrib = state.contributors is ApiResult.Generating
-                if (!pollCommit && !pollContrib) return@launch
-                coroutineScope {
-                    if (pollCommit) launch {
-                        _uiState.update { it.copy(commitActivity = repository.getCommitActivity(repo.owner, repo.name, repo.id)) }
-                    }
-                    if (pollContrib) launch {
-                        _uiState.update { it.copy(contributors = repository.getContributors(repo.owner, repo.name, repo.id)) }
+            // GitHub stats endpoints return 202 while computing; retry every 15s for up to 3 minutes.
+            statsPollingJob = viewModelScope.launch {
+                repeat(12) {
+                    delay(15_000)
+                    val state = _uiState.value
+                    val pollCommit = state.commitActivity is ApiResult.Generating
+                    val pollContrib = state.contributors is ApiResult.Generating
+                    if (!pollCommit && !pollContrib) return@launch
+                    coroutineScope {
+                        if (pollCommit) launch {
+                            _uiState.update { it.copy(commitActivity = repository.getCommitActivity(repo.owner, repo.name, repo.id)) }
+                        }
+                        if (pollContrib) launch {
+                            _uiState.update { it.copy(contributors = repository.getContributors(repo.owner, repo.name, repo.id)) }
+                        }
                     }
                 }
             }

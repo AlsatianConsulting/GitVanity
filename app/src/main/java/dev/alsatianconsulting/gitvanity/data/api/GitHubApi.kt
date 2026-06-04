@@ -71,4 +71,12 @@ interface GitHubApi {
         @Path("owner") owner: String,
         @Path("repo") repo: String
     ): Response<CommunityProfile>
+
+    @GET("repos/{owner}/{repo}/forks")
+    suspend fun getForks(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Query("sort") sort: String = "newest",
+        @Query("per_page") perPage: Int = 30
+    ): Response<List<ForkResponse>>
 }

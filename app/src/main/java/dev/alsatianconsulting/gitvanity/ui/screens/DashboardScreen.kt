@@ -24,6 +24,7 @@ import dev.alsatianconsulting.gitvanity.ui.components.ApiResultCard
 import dev.alsatianconsulting.gitvanity.ui.viewmodel.DashboardViewModel
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +77,7 @@ fun DashboardScreen(
             item { PopularReferrersCard(uiState.popularReferrers) }
             item { CommitActivityCard(uiState.commitActivity) }
             item { ContributorsCard(uiState.contributors) }
+            item { ForksCard(uiState.forks) }
             item { LanguagesCard(uiState.languages) }
             item { CommunityProfileCard(uiState.communityProfile) }
             item { Spacer(Modifier.height(16.dp)) }
@@ -111,23 +113,32 @@ private fun OverviewCard(result: dev.alsatianconsulting.gitvanity.data.model.Api
 
 @Composable
 private fun TrafficViewsCard(result: dev.alsatianconsulting.gitvanity.data.model.ApiResult<TrafficViews>) {
-    ApiResultCard("Traffic — Views", result) { data ->
+    ApiResultCard("Visitors", result) { data ->
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StatItem("Total (14d)", data.count.toString())
-                StatItem("Unique (14d)", data.uniques.toString())
+                StatItem("Total views (14d)", data.count.toString())
+                StatItem("Unique visitors (14d)", data.uniques.toString())
             }
             if (data.views.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 val producer = remember { CartesianChartModelProducer() }
                 LaunchedEffect(data) {
-                    producer.runTransaction { lineSeries { series(data.views.map { it.count.toFloat() }) } }
+                    producer.runTransaction {
+                        lineSeries {
+                            series(data.views.map { it.count.toFloat() })
+                            series(data.views.map { it.uniques.toFloat() })
+                        }
+                    }
                 }
                 CartesianChartHost(
                     chart = rememberCartesianChart(rememberLineCartesianLayer()),
                     modelProducer = producer,
                     modifier = Modifier.fillMaxWidth().height(120.dp)
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LegendDot("Total views", MaterialTheme.colorScheme.primary)
+                    LegendDot("Unique visitors", MaterialTheme.colorScheme.secondary)
+                }
             }
         }
     }
@@ -135,23 +146,32 @@ private fun TrafficViewsCard(result: dev.alsatianconsulting.gitvanity.data.model
 
 @Composable
 private fun TrafficClonesCard(result: dev.alsatianconsulting.gitvanity.data.model.ApiResult<TrafficClones>) {
-    ApiResultCard("Traffic — Clones", result) { data ->
+    ApiResultCard("Git Clones", result) { data ->
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StatItem("Total (14d)", data.count.toString())
-                StatItem("Unique (14d)", data.uniques.toString())
+                StatItem("Clones (14d)", data.count.toString())
+                StatItem("Unique cloners (14d)", data.uniques.toString())
             }
             if (data.clones.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 val producer = remember { CartesianChartModelProducer() }
                 LaunchedEffect(data) {
-                    producer.runTransaction { lineSeries { series(data.clones.map { it.count.toFloat() }) } }
+                    producer.runTransaction {
+                        lineSeries {
+                            series(data.clones.map { it.count.toFloat() })
+                            series(data.clones.map { it.uniques.toFloat() })
+                        }
+                    }
                 }
                 CartesianChartHost(
                     chart = rememberCartesianChart(rememberLineCartesianLayer()),
                     modelProducer = producer,
                     modifier = Modifier.fillMaxWidth().height(120.dp)
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LegendDot("Clones", MaterialTheme.colorScheme.primary)
+                    LegendDot("Unique cloners", MaterialTheme.colorScheme.secondary)
+                }
             }
         }
     }
@@ -241,6 +261,53 @@ private fun ContributorsCard(result: dev.alsatianconsulting.gitvanity.data.model
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ForksCard(result: dev.alsatianconsulting.gitvanity.data.model.ApiResult<List<dev.alsatianconsulting.gitvanity.data.api.models.ForkResponse>>) {
+    ApiResultCard("Forks", result) { forks ->
+        if (forks.isEmpty()) {
+            Text("No forks yet", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${forks.size} most recent fork${if (forks.size != 1) "s" else ""}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline)
+                forks.forEach { fork ->
+                    val date = try {
+                        Instant.parse(fork.createdAt)
+                            .atZone(ZoneOffset.UTC)
+                            .format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
+                    } catch (_: Exception) { fork.createdAt }
+                    Row {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(fork.fullName, style = MaterialTheme.typography.bodySmall)
+                            Text("Forked $date", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline)
+                        }
+                        if (fork.stargazersCount > 0) {
+                            Text("★ ${fork.stargazersCount}", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline)
+                        }
+                    }
+                    if (fork != forks.last()) HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(label: String, color: androidx.compose.ui.graphics.Color) {
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        androidx.compose.foundation.Canvas(modifier = Modifier.size(8.dp)) {
+            drawCircle(color = color)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline)
     }
 }
 

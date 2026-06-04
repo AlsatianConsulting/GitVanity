@@ -40,6 +40,17 @@ data class RepoLicense(
 )
 
 @Serializable
+data class ForkResponse(
+    val id: Long,
+    @SerialName("full_name") val fullName: String,
+    val owner: GitHubUser? = null,
+    @SerialName("stargazers_count") val stargazersCount: Int = 0,
+    @SerialName("forks_count") val forksCount: Int = 0,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("html_url") val htmlUrl: String
+)
+
+@Serializable
 data class TrafficView(
     val timestamp: String,
     val count: Int,

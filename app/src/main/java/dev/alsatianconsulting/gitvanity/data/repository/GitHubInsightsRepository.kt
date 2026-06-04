@@ -129,6 +129,9 @@ class GitHubInsightsRepository @Inject constructor(
     suspend fun getCommunityProfile(owner: String, repo: String, repoId: String): ApiResult<CommunityProfile> =
         fetchWithCache(repoId, "community/$owner/$repo") { api.getCommunityProfile(owner, repo) }
 
+    suspend fun getForks(owner: String, repo: String, repoId: String): ApiResult<List<ForkResponse>> =
+        fetchWithCache(repoId, "forks/$owner/$repo") { api.getForks(owner, repo) }
+
     private suspend inline fun <reified T> fetchWithCache(
         repoId: String,
         endpoint: String,

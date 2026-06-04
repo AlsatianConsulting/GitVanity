@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import dev.alsatianconsulting.gitvanity.data.model.ApiResult
 
 @Composable
@@ -33,9 +35,17 @@ fun <T> ApiResultCard(
                 }
                 is ApiResult.Error -> Text(result.message, color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall)
-                is ApiResult.Generating -> Text(
-                    "GitHub is computing this data. Pull to refresh in a moment.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                is ApiResult.Generating -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text(
+                        "GitHub is computing this data…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
                 is ApiResult.Forbidden -> Text(
                     "Access denied — push access required for traffic data.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

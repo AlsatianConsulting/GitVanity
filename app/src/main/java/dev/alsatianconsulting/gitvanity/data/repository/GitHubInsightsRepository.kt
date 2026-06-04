@@ -54,11 +54,31 @@ class GitHubInsightsRepository @Inject constructor(
     }
 
     suspend fun refreshUpdatedAt() {
-        val result = getUserRepos()
-        if (result !is ApiResult.Success) return
-        result.data.forEach { repo ->
-            repo.updatedAt?.let { savedRepoDao.updateUpdatedAt(repo.id.toString(), it) }
+        val updatedIds = mutableSetOf<String>()
+
+        val bulkResult = getUserRepos()
+        if (bulkResult is ApiResult.Success) {
+            bulkResult.data.forEach { repo ->
+                repo.updatedAt?.let {
+                    savedRepoDao.updateUpdatedAt(repo.id.toString(), it)
+                    updatedIds.add(repo.id.toString())
+                }
+            }
         }
+
+        // Individually refresh any saved repos not covered by the bulk call
+        savedRepoDao.getAllReposOnce()
+            .filter { it.id !in updatedIds }
+            .forEach { saved ->
+                try {
+                    val response = api.getRepoDetails(saved.owner, saved.name)
+                    if (response.isSuccessful) {
+                        response.body()?.updatedAt?.let {
+                            savedRepoDao.updateUpdatedAt(saved.id, it)
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
     }
 
     suspend fun getUserRepos(): ApiResult<List<RepoResponse>> {

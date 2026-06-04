@@ -9,6 +9,9 @@ interface SavedRepoDao {
     @Query("SELECT * FROM saved_repos ORDER BY lastViewedAt DESC, addedAt DESC")
     fun getAllRepos(): Flow<List<SavedRepoEntity>>
 
+    @Query("SELECT * FROM saved_repos")
+    suspend fun getAllReposOnce(): List<SavedRepoEntity>
+
     @Query("SELECT * FROM saved_repos WHERE id = :id")
     suspend fun getRepoById(id: String): SavedRepoEntity?
 

@@ -7,6 +7,12 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+import java.util.Properties
+
+val signingPropsFile = file("/Users/geoff/Documents/docs/dev/keys/gitvanity-signing.properties")
+val signingProps = Properties()
+if (signingPropsFile.exists()) signingPropsFile.inputStream().use { signingProps.load(it) }
+
 android {
     namespace = "dev.alsatianconsulting.gitvanity"
     compileSdk = 35
@@ -20,10 +26,21 @@ android {
         testInstrumentationRunner = "dev.alsatianconsulting.gitvanity.CustomTestRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = signingProps["storeFile"]?.toString()?.let { file(it) }
+            storePassword = signingProps["storePassword"]?.toString()
+            keyAlias = signingProps["keyAlias"]?.toString()
+            keyPassword = signingProps["keyPassword"]?.toString()
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -34,6 +51,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

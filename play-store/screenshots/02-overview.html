@@ -1,0 +1,204 @@
+<!doctype html>
+<!-- Screenshot 2: Repository overview dashboard
+     How to export: Open in Chrome → DevTools (F12) → Toggle device toolbar →
+     set to 390 × 844 → Ctrl+Shift+P → "Capture screenshot" → save as PNG. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>GitVanity — Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1A120C; --surface: #23170F; --surface-high: #2D1E14;
+    --border: rgba(255,255,255,0.08); --border-strong: #3A2A1E;
+    --text: #F6EDE5; --text-muted: rgba(246,237,229,0.65); --text-faint: rgba(246,237,229,0.40);
+    --accent: #E87722; --accent-soft: #FFB16B;
+    --mono: 'JetBrains Mono', monospace; --sans: 'Inter', system-ui, sans-serif;
+  }
+  html, body { width: 390px; height: 844px; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+  .screen { width: 390px; height: 844px; display: flex; flex-direction: column; }
+  .ms { font-family: 'Material Symbols Outlined'; font-feature-settings: 'liga'; line-height: 1; display: inline-block; vertical-align: middle; }
+
+  .status-bar { height: 32px; padding: 0 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
+  .status-icons { display: flex; gap: 4px; align-items: center; }
+
+  .app-bar { height: 56px; padding: 0 4px; flex-shrink: 0; display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--border); }
+  .bar-btn { width: 42px; height: 42px; border-radius: 21px; display: flex; align-items: center; justify-content: center; color: var(--text); flex-shrink: 0; }
+  .bar-title-block { flex: 1; padding-left: 4px; overflow: hidden; }
+  .bar-title { font-family: var(--mono); font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-subtitle { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+
+  .content { flex: 1; overflow: hidden; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 16px; }
+  .card-header { display: flex; align-items: center; margin-bottom: 12px; }
+  .card-title { flex: 1; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--accent-soft); }
+  .card-right { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+  .desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+
+  .stats-row { display: flex; gap: 8px; }
+  .stat { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .stat-top { display: flex; align-items: center; gap: 4px; }
+  .stat-num { font-family: var(--mono); font-size: 19px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+  .stat-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+
+  .chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); background: var(--surface-high); padding: 4px 9px; border-radius: 999px; }
+
+  .chart-container { width: 100%; height: 90px; }
+
+  .nav-area { height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; }
+  .nav-pill { width: 108px; height: 4px; border-radius: 2px; background: rgba(246,237,229,0.35); }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <span class="ms" style="font-size:15px;">wifi</span>
+      <span class="ms" style="font-size:15px;">signal_cellular_4_bar</span>
+      <span class="ms" style="font-size:15px;">battery_full</span>
+    </div>
+  </div>
+
+  <div class="app-bar">
+    <div class="bar-btn"><span class="ms" style="font-size:22px;">format_list_bulleted</span></div>
+    <div class="bar-title-block">
+      <div class="bar-title">GitVanity-dev</div>
+      <div class="bar-subtitle">AlsatianConsulting</div>
+    </div>
+    <div class="bar-btn"><span class="ms" style="font-size:21px;">refresh</span></div>
+    <div class="bar-btn"><span class="ms" style="font-size:21px;">settings</span></div>
+  </div>
+
+  <div class="content">
+
+    <!-- Overview card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Overview</span>
+      </div>
+      <div class="desc">GitHub repository analytics and insights for Android. Track traffic, commits, contributors, and community health.</div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-top">
+            <span class="ms" style="font-size:14px; color:var(--accent-soft);">star</span>
+            <span class="stat-num">284</span>
+          </div>
+          <span class="stat-label">Stars</span>
+        </div>
+        <div class="stat">
+          <div class="stat-top">
+            <span class="ms" style="font-size:14px; color:var(--accent-soft);">fork_right</span>
+            <span class="stat-num">31</span>
+          </div>
+          <span class="stat-label">Forks</span>
+        </div>
+        <div class="stat">
+          <div class="stat-top">
+            <span class="ms" style="font-size:14px; color:var(--accent-soft);">error_outline</span>
+            <span class="stat-num">7</span>
+          </div>
+          <span class="stat-label">Issues</span>
+        </div>
+        <div class="stat">
+          <div class="stat-top">
+            <span class="ms" style="font-size:14px; color:var(--accent-soft);">visibility</span>
+            <span class="stat-num">284</span>
+          </div>
+          <span class="stat-label">Watch</span>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip"><span class="ms" style="font-size:12px; color:var(--accent-soft);">code</span>Kotlin</span>
+        <span class="chip"><span class="ms" style="font-size:12px; color:var(--accent-soft);">balance</span>Apache 2.0</span>
+        <span class="chip"><span class="ms" style="font-size:12px; color:var(--accent-soft);">account_tree</span>main</span>
+      </div>
+    </div>
+
+    <!-- Traffic views card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Traffic — Views</span>
+        <span class="card-right">14d</span>
+      </div>
+      <div class="stats-row" style="margin-bottom:12px;">
+        <div class="stat">
+          <div class="stat-top">
+            <span class="ms" style="font-size:14px; color:var(--accent-soft);">trending_up</span>
+            <span class="stat-num">1,847</span>
+          </div>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat">
+          <div class="stat-top">
+            <span class="ms" style="font-size:14px; color:var(--accent-soft);">person</span>
+            <span class="stat-num">342</span>
+          </div>
+          <span class="stat-label">Unique</span>
+        </div>
+      </div>
+      <div class="chart-container" id="views-chart"></div>
+    </div>
+
+  </div>
+
+  <div style="flex:1;"></div>
+  <div class="nav-area"><div class="nav-pill"></div></div>
+</div>
+
+<script>
+(function() {
+  const viewsData = [45, 62, 38, 71, 89, 124, 108, 95, 72, 84, 91, 78, 65, 82];
+
+  function lineChart(el, data, secondary) {
+    const W = el.offsetWidth || 358;
+    const H = 90;
+    const pad = { t: 6, b: 4, l: 2, r: 2 };
+    const max = Math.max(...data, 1);
+    const n = data.length;
+    const iW = W - pad.l - pad.r;
+    const iH = H - pad.t - pad.b;
+    const pts = data.map((v, i) => ({
+      x: pad.l + (i / (n - 1)) * iW,
+      y: pad.t + (1 - v / max) * iH
+    }));
+    let d = `M ${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const cx1 = pts[i-1].x + (pts[i].x - pts[i-1].x) * 0.45;
+      const cy1 = pts[i-1].y;
+      const cx2 = pts[i].x - (pts[i].x - pts[i-1].x) * 0.45;
+      const cy2 = pts[i].y;
+      d += ` C ${cx1.toFixed(2)},${cy1.toFixed(2)} ${cx2.toFixed(2)},${cy2.toFixed(2)} ${pts[i].x.toFixed(2)},${pts[i].y.toFixed(2)}`;
+    }
+    const color = secondary ? '#FFB16B' : '#E87722';
+    const fillOp = secondary ? '0.13' : '0.18';
+    const areaD = d + ` L ${pts[pts.length-1].x.toFixed(2)},${H} L ${pts[0].x.toFixed(2)},${H} Z`;
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <path d="${areaD}" fill="${color}" fill-opacity="${fillOp}" stroke="none"/>
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${pts[pts.length-1].x.toFixed(2)}" cy="${pts[pts.length-1].y.toFixed(2)}" r="3.5" fill="${color}"/>
+    </svg>`;
+  }
+
+  function init() {
+    const vc = document.getElementById('views-chart');
+    if (vc && vc.offsetWidth > 0) {
+      lineChart(vc, viewsData, false);
+    } else {
+      setTimeout(init, 100);
+    }
+  }
+  if (document.readyState === 'complete') init();
+  else window.addEventListener('load', init);
+})();
+</script>
+</body>
+</html>

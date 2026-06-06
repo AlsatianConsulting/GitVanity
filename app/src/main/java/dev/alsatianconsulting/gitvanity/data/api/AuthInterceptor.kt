@@ -1,7 +1,6 @@
 package dev.alsatianconsulting.gitvanity.data.api
 
 import dev.alsatianconsulting.gitvanity.data.auth.AuthStore
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject

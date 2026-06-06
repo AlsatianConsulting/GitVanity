@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Google Play feature graphic — GitVanity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: "Northwest";
+    src: url("file:///Users/geoff/.claude/skills/alsatian-consulting-design/fonts/Northwest-Bold.otf") format("opentype");
+    font-weight: 700; font-style: normal; font-display: block;
+  }
+
+  :root {
+    --canvas-w: 1024px;
+    --canvas-h: 500px;
+    --orange: #E87722;
+    --orange-soft: #FFB16B;
+    --cream: #F6EDE5;
+    --cream-mute: #BBAEA4;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0E0905;
+    min-height: 100vh;
+    padding: 40px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 22px;
+    font-family: "Inter", system-ui, sans-serif;
+    color: var(--cream);
+  }
+
+  .head { width: 100%; max-width: var(--canvas-w); display: flex; gap: 18px; justify-content: space-between; align-items: flex-end; }
+  .head .title {
+    font-family: "Northwest", sans-serif;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--orange); font-size: 26px; line-height: 1;
+  }
+  .head .sub { font-size: 12.5px; color: var(--cream-mute); margin-top: 6px; max-width: 600px; line-height: 1.5; }
+  .head .spec {
+    font-size: 11px; color: var(--cream-mute); letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600;
+    padding: 6px 10px; border: 1px solid #322010; border-radius: 6px; white-space: nowrap;
+  }
+
+  /* The canvas — exact Google Play feature graphic size */
+  .canvas {
+    width: var(--canvas-w); height: var(--canvas-h);
+    position: relative; overflow: hidden;
+    background: url("file:///Users/geoff/.claude/skills/alsatian-consulting-design/assets/google-feature-background.png") center / cover no-repeat, #1A120C;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Crop guides (66px on each side) */
+  .canvas .guides {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0; transition: opacity 120ms ease;
+  }
+  .canvas[data-guides="on"] .guides { opacity: 1; }
+  .canvas .guides::before, .canvas .guides::after {
+    content: ""; position: absolute; top: 0; bottom: 0;
+    border-left: 1px dashed rgba(232,119,34,0.45);
+  }
+  .canvas .guides::before { left: 66px; }
+  .canvas .guides::after  { right: 66px; }
+  .canvas .guides .safe {
+    position: absolute; left: 66px; right: 66px; top: 0;
+    padding: 6px 0 0;
+    font-family: "Inter", system-ui, sans-serif; font-size: 10px; letter-spacing: 0.18em;
+    color: rgba(232,119,34,0.55); text-align: center; text-transform: uppercase; font-weight: 700;
+  }
+
+  .composition {
+    position: absolute; inset: 0;
+    display: grid; grid-template-columns: 240px 1fr; gap: 48px;
+    padding: 60px 72px;
+    align-items: center;
+  }
+
+  .icon-wrap {
+    width: 240px; height: 240px;
+    border-radius: 32px;
+    overflow: hidden; flex-shrink: 0;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .icon-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .stack { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  .productmark {
+    font-family: "Northwest", sans-serif;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--orange);
+    font-size: 72px; line-height: 1; margin: 0;
+    white-space: nowrap;
+    text-shadow: 0 2px 32px rgba(0, 0, 0, 0.55);
+    outline: none;
+  }
+
+  .toolbar {
+    width: 100%; max-width: var(--canvas-w);
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 10px 12px; border: 1px solid #322010; border-radius: 10px;
+    background: rgba(20, 13, 8, 0.6);
+  }
+  .toolbar .help { font-size: 11.5px; color: var(--cream-mute); line-height: 1.5; flex: 1; min-width: 0; }
+  .toolbar button {
+    background: transparent; color: var(--cream); border: 1px solid #322010; border-radius: 6px;
+    padding: 6px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    font-family: inherit;
+  }
+  .toolbar button:hover { background: rgba(255,255,255,0.05); border-color: var(--orange); color: var(--orange); }
+  .toolbar button.active { background: var(--orange); border-color: var(--orange); color: #1A120C; font-weight: 700; }
+
+  .instructions {
+    width: 100%; max-width: var(--canvas-w);
+    font-size: 12px; color: var(--cream-mute); line-height: 1.7;
+    padding: 12px 14px; border: 1px solid #322010; border-radius: 10px;
+    background: rgba(20,13,8,0.4);
+  }
+  .instructions strong { color: var(--cream); }
+  .instructions ol { margin: 6px 0 0 16px; padding: 0; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div>
+    <div class="title">Google Play Feature Graphic — GitVanity</div>
+    <div class="sub">1024×500 · Screenshot the canvas below and crop to its exact bounds. Toggle crop guides to verify the safe area before screenshotting.</div>
+  </div>
+  <div class="spec">1024 × 500 PNG · sRGB</div>
+</div>
+
+<div class="canvas" id="canvas">
+  <div class="guides">
+    <div class="safe">Safe area — centered crop on small displays</div>
+  </div>
+  <div class="composition">
+    <div class="icon-wrap">
+      <img src="../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="GitVanity icon" />
+    </div>
+    <div class="stack">
+      <h1 class="productmark" contenteditable="true" spellcheck="false">GITVANITY</h1>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="help">
+    <strong>Edit:</strong> click the wordmark to retype · toggle safe-area guides before screenshotting.
+  </div>
+  <button id="toggle-guides">Show crop guides</button>
+</div>
+
+<div class="instructions">
+  <strong>To export the 1024×500 PNG:</strong>
+  <ol>
+    <li>Open this file in Chrome.</li>
+    <li>Toggle crop guides and confirm the icon + wordmark are inside the safe area.</li>
+    <li>Open DevTools (F12) → Rendering → check "Emulate CSS media type: print" (optional) or simply screenshot the canvas element.</li>
+    <li>Use any screenshot tool to capture the 1024×500 canvas area precisely — crop to its border.</li>
+    <li>Save as PNG (sRGB) and upload to Play Console → Store listing → Feature graphic.</li>
+  </ol>
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const guidesBtn = document.getElementById('toggle-guides');
+  guidesBtn.addEventListener('click', () => {
+    const on = canvas.getAttribute('data-guides') === 'on';
+    canvas.setAttribute('data-guides', on ? '' : 'on');
+    guidesBtn.classList.toggle('active', !on);
+    guidesBtn.textContent = on ? 'Hide crop guides' : 'Show crop guides';
+  });
+
+  // Auto-fit wordmark to one line
+  const productmark = document.querySelector('.productmark');
+  const MAX_FS = 72, MIN_FS = 28;
+  function fitWordmark() {
+    productmark.style.fontSize = MAX_FS + 'px';
+    const avail = productmark.parentElement.clientWidth;
+    let fs = MAX_FS;
+    while (productmark.scrollWidth > avail && fs > MIN_FS) {
+      fs--;
+      productmark.style.fontSize = fs + 'px';
+    }
+  }
+  window.addEventListener('load', fitWordmark);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);
+  productmark.addEventListener('input', fitWordmark);
+  new ResizeObserver(fitWordmark).observe(productmark.parentElement);
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +48,12 @@ fun AddRepoScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { viewModel.loadRepos() },
+                        enabled = !uiState.isLoadingRepos
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh repositories")
+                    }
                     Box {
                         IconButton(onClick = { showSortMenu = true }) {
                             Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort")

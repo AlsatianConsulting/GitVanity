@@ -79,4 +79,20 @@ interface GitHubApi {
         @Query("sort") sort: String = "newest",
         @Query("per_page") perPage: Int = 30
     ): Response<List<ForkResponse>>
+
+    @GET("repos/{owner}/{repo}/stargazers")
+    suspend fun getStargazers(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int = 1
+    ): Response<List<GitHubUser>>
+
+    @GET("repos/{owner}/{repo}/subscribers")
+    suspend fun getWatchers(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int = 1
+    ): Response<List<GitHubUser>>
 }

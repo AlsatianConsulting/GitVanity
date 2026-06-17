@@ -132,6 +132,12 @@ class GitHubInsightsRepository @Inject constructor(
     suspend fun getForks(owner: String, repo: String, repoId: String): ApiResult<List<ForkResponse>> =
         fetchWithCache(repoId, "forks/$owner/$repo") { api.getForks(owner, repo) }
 
+    suspend fun getStargazers(owner: String, repo: String, repoId: String): ApiResult<List<GitHubUser>> =
+        fetchWithCache(repoId, "stargazers/$owner/$repo") { api.getStargazers(owner, repo) }
+
+    suspend fun getWatchers(owner: String, repo: String, repoId: String): ApiResult<List<GitHubUser>> =
+        fetchWithCache(repoId, "watchers/$owner/$repo") { api.getWatchers(owner, repo) }
+
     private suspend inline fun <reified T> fetchWithCache(
         repoId: String,
         endpoint: String,

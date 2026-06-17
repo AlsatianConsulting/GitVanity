@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 data class GitHubUser(
     val login: String,
     val name: String? = null,
-    @SerialName("avatar_url") val avatarUrl: String? = null
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("html_url") val htmlUrl: String? = null
 )
 
 @Serializable

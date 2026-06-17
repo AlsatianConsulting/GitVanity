@@ -3,6 +3,7 @@ package dev.alsatianconsulting.gitvanity.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
@@ -19,9 +20,11 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
 import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
+import androidx.compose.foundation.clickable
 import dev.alsatianconsulting.gitvanity.data.api.models.*
 import dev.alsatianconsulting.gitvanity.ui.components.ApiResultCard
 import dev.alsatianconsulting.gitvanity.ui.viewmodel.DashboardViewModel
+import dev.alsatianconsulting.gitvanity.ui.viewmodel.UserListType
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -34,6 +37,7 @@ fun DashboardScreen(
     onNavigateToRepoList: () -> Unit,
     onAddRepo: () -> Unit,
     onSettings: () -> Unit,
+    onViewUsers: (repoId: String, type: UserListType) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -70,7 +74,14 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item { OverviewCard(uiState.details) }
+            item {
+                OverviewCard(
+                    uiState.details,
+                    onViewUsers = { type ->
+                        uiState.selectedRepo?.let { onViewUsers(it.id, type) }
+                    }
+                )
+            }
             item { TrafficViewsCard(uiState.trafficViews) }
             item { TrafficClonesCard(uiState.trafficClones) }
             item { PopularPathsCard(uiState.popularPaths) }
@@ -86,7 +97,10 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun OverviewCard(result: dev.alsatianconsulting.gitvanity.data.model.ApiResult<RepoDetails>) {
+private fun OverviewCard(
+    result: dev.alsatianconsulting.gitvanity.data.model.ApiResult<RepoDetails>,
+    onViewUsers: (UserListType) -> Unit
+) {
     ApiResultCard("Overview", result) { details ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!details.description.isNullOrBlank()) {
@@ -94,10 +108,13 @@ private fun OverviewCard(result: dev.alsatianconsulting.gitvanity.data.model.Api
                 Spacer(Modifier.height(4.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StatItem("Stars", details.stargazersCount.toString())
-                StatItem("Forks", details.forksCount.toString())
+                StatItem("Stars", details.stargazersCount.toString(),
+                    onClick = { onViewUsers(UserListType.STARGAZERS) })
+                StatItem("Forks", details.forksCount.toString(),
+                    onClick = { onViewUsers(UserListType.FORKS) })
                 StatItem("Issues", details.openIssuesCount.toString())
-                StatItem("Watchers", details.watchersCount.toString())
+                StatItem("Watchers", details.watchersCount.toString(),
+                    onClick = { onViewUsers(UserListType.WATCHERS) })
             }
             if (!details.language.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
@@ -372,9 +389,24 @@ private fun CheckItem(label: String, present: Boolean) {
 }
 
 @Composable
-private fun StatItem(label: String, value: String) {
-    Column {
-        Text(value, style = MaterialTheme.typography.titleSmall)
+private fun StatItem(label: String, value: String, onClick: (() -> Unit)? = null) {
+    Column(
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(value, style = MaterialTheme.typography.titleSmall,
+                color = if (onClick != null) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface)
+            if (onClick != null) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
     }
 }

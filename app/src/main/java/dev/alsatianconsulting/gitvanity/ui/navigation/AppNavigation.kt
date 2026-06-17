@@ -4,11 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import dev.alsatianconsulting.gitvanity.ui.screens.*
 import dev.alsatianconsulting.gitvanity.ui.viewmodel.AuthViewModel
+import dev.alsatianconsulting.gitvanity.ui.viewmodel.UserListType
 
 sealed class Screen(val route: String) {
     object TokenSetup : Screen("token_setup")
@@ -16,6 +19,9 @@ sealed class Screen(val route: String) {
     object AddRepo : Screen("add_repo")
     object Dashboard : Screen("dashboard")
     object Settings : Screen("settings")
+    object Users : Screen("users/{repoId}/{type}") {
+        fun createRoute(repoId: String, type: UserListType) = "users/$repoId/${type.name}"
+    }
 }
 
 @Composable
@@ -63,8 +69,20 @@ fun AppNavigation() {
                 },
                 onNavigateToRepoList = { navController.popBackStack(Screen.RepoList.route, false) },
                 onAddRepo = { navController.navigate(Screen.AddRepo.route) },
-                onSettings = { navController.navigate(Screen.Settings.route) }
+                onSettings = { navController.navigate(Screen.Settings.route) },
+                onViewUsers = { repoId, type ->
+                    navController.navigate(Screen.Users.createRoute(repoId, type))
+                }
             )
+        }
+        composable(
+            Screen.Users.route,
+            arguments = listOf(
+                navArgument("repoId") { type = NavType.StringType },
+                navArgument("type") { type = NavType.StringType }
+            )
+        ) {
+            UsersScreen(onBack = { navController.popBackStack() })
         }
         composable(Screen.Settings.route) {
             SettingsScreen(

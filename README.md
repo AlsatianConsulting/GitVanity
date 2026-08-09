@@ -1,5 +1,7 @@
 # GitVanity
 
+<a href="https://play.google.com/store/apps/details?id=dev.alsatianconsulting.gitvanity"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+
 GitVanity is an Android app that connects to the GitHub API with a personal access token and surfaces traffic analytics, commit history, contributor rankings, language composition, and community health data for any repository you have access to. It is aimed at open-source maintainers and developers who want a mobile view of repository insights without opening a browser.
 
 ## What It Does

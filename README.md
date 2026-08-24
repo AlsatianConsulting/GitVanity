@@ -41,7 +41,7 @@ Traffic cards (Visitors, Git Clones, Popular Paths, Popular Referrers) require p
 
 ### Settings
 
-Displays a note that the token is stored with Android Keystore encryption. Provides a Remove Token & Sign Out action that clears the stored token and returns to the token setup screen.
+Displays a note that the token is stored with Android Keystore encryption. Provides a Remove Token & Sign Out action that clears the stored token and returns to the token setup screen. The About card shows the installed version, company links, and a manual update check against the latest `AlsatianConsulting/GitVanity` GitHub release.
 
 ## How It Does It
 
@@ -49,7 +49,7 @@ Displays a note that the token is stored with Android Keystore encryption. Provi
 
 **Dependency injection:** Hilt. The application class is `GitVanityApp`. The main activity is `MainActivity`.
 
-**Networking:** Retrofit 2 with OkHttp and `kotlinx.serialization`. All requests go to `https://api.github.com`. The `AuthInterceptor` reads the stored token from `AuthStore` and attaches it as a Bearer header on every request. The `GitHubApi` interface defines all endpoints.
+**Networking:** Retrofit 2 with OkHttp and `kotlinx.serialization`. All requests go to `https://api.github.com`. The `AuthInterceptor` reads the stored token from `AuthStore` and attaches it as a Bearer header on every request. The `GitHubApi` interface defines repository-insight endpoints and the production repository's latest-release endpoint used by the manual update check.
 
 **Stats endpoint polling:** The GitHub stats endpoints (`/stats/commit_activity`, `/stats/contributors`) return HTTP 202 while GitHub computes the data. When a 202 is received, `GitHubInsightsRepository` checks for a cached copy in Room. If one exists, it is shown with a stale indicator; otherwise the card shows a computing state. `DashboardViewModel` then polls every 15 seconds up to 12 times (three minutes total) until both cards resolve.
 
@@ -79,7 +79,8 @@ app/src/main/java/dev/alsatianconsulting/gitvanity/
     navigation/    AppNavigation
     screens/       TokenSetupScreen, RepoListScreen, AddRepoScreen, DashboardScreen, SettingsScreen
     theme/         Color, Type, Theme
-    viewmodel/     AuthViewModel, RepoListViewModel, AddRepoViewModel, DashboardViewModel
+    viewmodel/     AuthViewModel, RepoListViewModel, AddRepoViewModel, DashboardViewModel, SettingsViewModel
+  util/            VersionComparator for release-tag checks
   GitVanityApp.kt
   MainActivity.kt
 ```
@@ -90,7 +91,7 @@ app/src/main/java/dev/alsatianconsulting/gitvanity/
 
 - Git
 - JDK 17
-- Android SDK (API 35) — install via Android Studio or `sdkmanager`
+- Android SDK Platform 36 and Build Tools 36.x — install via Android Studio or `sdkmanager`
 - ADB (included with Android SDK platform tools)
 - A connected Android device or emulator running Android 8.0 (API 26) or later
 
@@ -107,14 +108,7 @@ Set `ANDROID_HOME` to your SDK path or create `local.properties`:
 sdk.dir=/path/to/Android/Sdk
 ```
 
-Build and install:
-
-```bash
-./gradlew assembleRelease
-adb install app/build/outputs/apk/release/app-release.apk
-```
-
-Or build and install a debug build for development:
+Build and install the development APK:
 
 ```bash
 ./gradlew assembleDebug
@@ -137,7 +131,7 @@ If the Gradle build fails, reproduce what `assembleDebug` does step by step:
 4. Package APK: `./gradlew packageDebug`
 5. Install the output from `app/build/outputs/apk/debug/`
 
-### Files to create
+### Files to edit or create
 
 If you cloned the repository without an `ANDROID_HOME` environment variable set, create `local.properties` in the project root:
 
@@ -145,7 +139,25 @@ If you cloned the repository without an `ANDROID_HOME` environment variable set,
 sdk.dir=/Users/<your-user>/Library/Android/sdk
 ```
 
-No other environment-specific files are required. The repository contains no signing config; release builds use the default debug keystore unless you supply your own.
+No other environment-specific files are required for debug builds.
+
+To produce a signed release, create an ignored `gitvanity-signing.properties` file in the project root or point `GITVANITY_SIGNING_PROPERTIES` (or the Gradle property `gitvanitySigningProperties`) at a properties file containing:
+
+```properties
+storeFile=/absolute/path/to/keystore.jks
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=YOUR_KEY_ALIAS
+keyPassword=YOUR_KEY_PASSWORD
+```
+
+Then build both release formats:
+
+```bash
+GITVANITY_SIGNING_PROPERTIES=/path/to/gitvanity-signing.properties \
+  ./gradlew assembleRelease bundleRelease
+```
+
+Without signing properties, Gradle can compile an unsigned release for inspection, but it cannot produce an installable or Play-ready signed release. Keystores and `*-signing.properties` files are excluded by `.gitignore` and must never be committed.
 
 ### Additional install modes
 
@@ -196,11 +208,17 @@ On the repository list screen, tap the delete icon on any row and confirm. The r
 
 Go to Settings (gear icon in the top bar) and tap **Remove Token & Sign Out**. This clears the stored token from the Android Keystore and returns to the token setup screen. The local Room cache is retained on disk and will be reused if the same token is entered again.
 
+### About and app updates
+
+Open Settings to see the installed version, Alsatian Consulting links, and the **Check for Updates** action. The check compares the installed version with the latest published release from `AlsatianConsulting/GitVanity`; it only opens the GitHub release page and never downloads or installs an update automatically.
+
 ## Configuration
 
 GitVanity has one user-facing configuration item: the GitHub Personal Access Token, managed from the Settings screen.
 
 There are no in-app rule files, threshold settings, or per-feature toggles. All behavior is determined by what the GitHub API returns for the authenticated token.
+
+The version source of truth is `versionName` and `versionCode` in `app/build.gradle.kts`. Android package metadata and the in-app About card derive their displayed version from that configuration.
 
 **Token scopes required:**
 
@@ -213,7 +231,7 @@ There are no in-app rule files, threshold settings, or per-feature toggles. All 
 
 **Stats computation delay:** GitHub computes commit activity and contributor statistics asynchronously. A newly added repository or one not accessed recently will show a computing state for those cards while GitHub generates the data. The app polls every 15 seconds for up to three minutes. If the data is still not available after three minutes, the computing state persists until the next manual refresh.
 
-## Data Storage
+## Data Storage and Exports
 
 ### What is stored
 
@@ -245,27 +263,31 @@ Screenshots taken from a Pixel 7 (1080×2400) device.
 
 **Repository list — public filter active**
 
-![Repository list](play-store/screenshots/01-repos.png)
+![Repository list](docs/screenshots/01-repos.png)
 
 **Dashboard — Overview, Visitors, and Git Clones cards**
 
-![Dashboard overview](play-store/screenshots/02-overview.png)
+![Dashboard overview](docs/screenshots/02-overview.png)
 
 **Dashboard — Popular Paths and Popular Referrers cards**
 
-![Paths and referrers](play-store/screenshots/03-paths-referrers.png)
+![Paths and referrers](docs/screenshots/03-paths-referrers.png)
 
 **Dashboard — Languages and Community Profile cards**
 
-![Languages and community](play-store/screenshots/04-languages-community.png)
+![Languages and community](docs/screenshots/04-languages-community.png)
+
+**Settings — About and update check**
+
+![Settings and About](docs/screenshots/05-settings-about.png)
 
 ## About
 
 ```
 GitVanity
-Version 1.0
+Version 1.0.1
 
-(c) Alsatian Consulting, LLC 2025
+(c) Alsatian Consulting, LLC 2026
 
 GitHub:
 https://github.com/AlsatianConsulting
@@ -346,6 +368,8 @@ GitVanity-dev/
 │   ├── listing.md                Play Console copy
 │   ├── feature-graphic.html      1024×500 feature graphic template
 │   └── screenshots/              device screenshots
+├── docs/screenshots/             README screenshots, including Settings/About
+├── release-notes/                GitHub release notes by version
 ├── build.gradle.kts
 ├── gradle.properties
 ├── settings.gradle.kts
@@ -368,8 +392,6 @@ GitVanity-dev/
 
 - **Offline mode is read-only.** Cached data can be displayed when offline, but no repository management actions (add, remove) are possible without a network connection.
 
-- **Production signing and update repository:** This development repository does not include a release signing configuration or a wired update checker. Both require the production repository owner and signing keystore before they can be finalized.
-
 ## Privacy and Security
 
 - Detection and analysis are performed entirely on-device using data returned by the GitHub API.
@@ -382,6 +404,29 @@ GitVanity-dev/
 - Do not hardcode tokens, signing keys, or credentials in source files. The repository does not and must not contain any secrets.
 
 ## Release Notes
+
+**Version 1.0.1 (version code 2)**
+
+- Application ID: `dev.alsatianconsulting.gitvanity`
+- minSdk: 26 (Android 8.0 Oreo)
+- targetSdk: 36 (Android 16)
+- compileSdk: 36
+- Android Gradle Plugin: 8.10.1
+- Gradle: 8.11.1
+
+Changes:
+
+- Added full Android 16 / API 36 build and target support.
+- Added an in-app About panel with the installed version, company links, and a manual GitHub release update check.
+- Added version comparison unit coverage and a scroll-safe Settings layout.
+- Included the repository-list refresh action and tappable stars, watchers, and forks user lists developed since version 1.0.
+
+SHA-256:
+
+```text
+4b88a108384dbd8154f789b850082619b24e33a733f76af9773fd7b7e189a4e8  GitVanity-release-1.0.1-20260824230849Z.apk
+d4e2e90a84d4ea5457bbaf0e7ea9b095dd8ffb3ac342706653ebe4ca9fb11335  GitVanity-release-1.0.1-20260824230849Z.aab
+```
 
 **Version 1.0 (version code 1)**
 
@@ -404,8 +449,6 @@ Initial release.
 - Offline caching with stale indicators
 - Secure Android Keystore token storage
 - Auto-retry polling for GitHub stats computation (12 attempts, 15-second interval)
-
-PLACEHOLDER--release artifact checksums when release APK is signed and published--END PLACEHOLDER
 
 ## License
 

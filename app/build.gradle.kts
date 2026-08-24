@@ -9,38 +9,48 @@ plugins {
 
 import java.util.Properties
 
-val signingPropsFile = file("/Users/geoff/Documents/docs/dev/keys/gitvanity-signing.properties")
+val signingPropsFile = providers.gradleProperty("gitvanitySigningProperties")
+    .orElse(providers.environmentVariable("GITVANITY_SIGNING_PROPERTIES"))
+    .orNull
+    ?.let { file(it) }
+    ?: rootProject.file("gitvanity-signing.properties")
 val signingProps = Properties()
 if (signingPropsFile.exists()) signingPropsFile.inputStream().use { signingProps.load(it) }
 
 android {
     namespace = "dev.alsatianconsulting.gitvanity"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.alsatianconsulting.gitvanity"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "dev.alsatianconsulting.gitvanity.CustomTestRunner"
+        buildConfigField("String", "PRODUCTION_GITHUB_OWNER", "\"AlsatianConsulting\"")
+        buildConfigField("String", "PRODUCTION_GITHUB_REPOSITORY", "\"GitVanity\"")
     }
 
-    signingConfigs {
-        create("release") {
+    val releaseSigningConfig = if (signingPropsFile.exists()) {
+        signingConfigs.create("release") {
             storeFile = signingProps["storeFile"]?.toString()?.let { file(it) }
+                ?: error("storeFile is missing from ${signingPropsFile.path}")
             storePassword = signingProps["storePassword"]?.toString()
+                ?: error("storePassword is missing from ${signingPropsFile.path}")
             keyAlias = signingProps["keyAlias"]?.toString()
+                ?: error("keyAlias is missing from ${signingPropsFile.path}")
             keyPassword = signingProps["keyPassword"]?.toString()
+                ?: error("keyPassword is missing from ${signingPropsFile.path}")
         }
-    }
+    } else null
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = releaseSigningConfig
         }
     }
 

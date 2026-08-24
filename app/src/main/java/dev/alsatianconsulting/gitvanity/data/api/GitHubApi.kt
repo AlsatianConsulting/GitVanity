@@ -24,6 +24,12 @@ interface GitHubApi {
         @Path("repo") repo: String
     ): Response<RepoDetails>
 
+    @GET("repos/{owner}/{repo}/releases/latest")
+    suspend fun getLatestRelease(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String
+    ): Response<LatestReleaseResponse>
+
     @GET("repos/{owner}/{repo}/traffic/views")
     suspend fun getTrafficViews(
         @Path("owner") owner: String,

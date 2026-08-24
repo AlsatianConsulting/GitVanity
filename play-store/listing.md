@@ -63,21 +63,12 @@ Requires Android 8.0 (API 26) or later. Internet access only — no camera, loca
 ---
 
 ## What's new
-*(Release notes — initial release)*
+*(Release notes — version 1.0.1)*
 
-Initial release.
-
-· Dashboard: stars, forks, issues, and watchers
-· 14-day traffic views and clones with total/unique split charts
-· 52-week commit activity chart
-· Top contributors
-· Language breakdown
-· Popular paths and referrers
-· Community profile health score
-· Forks listing
-· Repository watch list with search, sort, and filter
-· Offline caching with stale indicators
-· Secure Android Keystore token storage
+· Added Android 16 / API 36 support
+· Added About details and a manual update check
+· Added a repository-list refresh action
+· Stars, watchers, and forks are now tappable to show their user lists
 
 ---
 
